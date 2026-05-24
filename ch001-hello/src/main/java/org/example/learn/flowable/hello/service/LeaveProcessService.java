@@ -1,0 +1,168 @@
+package org.example.learn.flowable.hello.service;
+
+import org.flowable.engine.HistoryService;
+import org.flowable.engine.RuntimeService;
+import org.flowable.engine.TaskService;
+import org.flowable.engine.history.HistoricProcessInstance;
+import org.flowable.engine.runtime.ProcessInstance;
+import org.flowable.task.api.Task;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+public class LeaveProcessService {
+
+    public static final String PROCESS_KEY = "leaveApproval";
+
+    private final RuntimeService runtimeService;
+    private final TaskService taskService;
+    private final HistoryService historyService;
+
+    public LeaveProcessService(RuntimeService runtimeService,
+                               TaskService taskService,
+                               HistoryService historyService) {
+        this.runtimeService = runtimeService;
+        this.taskService = taskService;
+        this.historyService = historyService;
+    }
+
+    public ProcessInstance startLeaveProcess(String applicant, String manager, String hr,
+                                             int days, String reason) {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("applicant", applicant);
+        variables.put("manager", manager);
+        variables.put("hr", hr);
+        variables.put("days", days);
+        variables.put("reason", reason);
+        return runtimeService.startProcessInstanceByKey(PROCESS_KEY, variables);
+    }
+
+    public List<Task> listTasks(String assignee) {
+        return taskService.createTaskQuery()
+                .taskAssignee(assignee)
+                .orderByTaskCreateTime()
+                .asc()
+                .list();
+    }
+
+    public void completeTask(String taskId, Map<String, Object> variables) {
+        if (variables == null || variables.isEmpty()) {
+            taskService.complete(taskId);
+            return;
+        }
+        taskService.complete(taskId, variables);
+    }
+
+    public Map<String, Object> getCurrentNodeInfo(String processInstanceId) {
+        HistoricProcessInstance historicProcessInstance = historyService.createHistoricProcessInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .singleResult();
+
+        Map<String, Object> result = new HashMap<>();
+        if (historicProcessInstance == null) {
+            result.put("exists", false);
+            return result;
+        }
+
+        result.put("exists", true);
+        result.put("processInstanceId", processInstanceId);
+        result.put("ended", historicProcessInstance.getEndTime() != null);
+
+        if (historicProcessInstance.getEndTime() != null) {
+            result.put("currentNodes", java.util.Collections.emptyList());
+            result.put("endActivityId", historicProcessInstance.getEndActivityId());
+            result.put("endActivityName", resolveActivityName(processInstanceId, historicProcessInstance.getEndActivityId()));
+            return result;
+        }
+
+        List<Task> activeTasks = taskService.createTaskQuery()
+                .processInstanceId(processInstanceId)
+                .orderByTaskCreateTime()
+                .asc()
+                .list();
+
+        List<Map<String, Object>> currentNodes = activeTasks.stream()
+                .map(task -> {
+                    Map<String, Object> node = new HashMap<>();
+                    node.put("activityId", task.getTaskDefinitionKey());
+                    node.put("activityName", task.getName());
+                    node.put("taskId", task.getId());
+                    node.put("assignee", task.getAssignee());
+                    return node;
+                })
+                .collect(Collectors.toList());
+
+        if (currentNodes.isEmpty()) {
+            List<String> activeActivityIds = runtimeService.getActiveActivityIds(processInstanceId);
+            currentNodes = activeActivityIds.stream()
+                    .map(activityId -> {
+                        Map<String, Object> node = new HashMap<>();
+                        node.put("activityId", activityId);
+                        node.put("activityName", resolveActivityName(processInstanceId, activityId));
+                        return node;
+                    })
+                    .collect(Collectors.toList());
+        }
+
+        result.put("currentNodes", currentNodes);
+        return result;
+    }
+
+    public Map<String, Object> getProcessInstanceInfo(String processInstanceId) {
+        HistoricProcessInstance historicProcessInstance = historyService.createHistoricProcessInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .singleResult();
+
+        Map<String, Object> result = new HashMap<>();
+        if (historicProcessInstance == null) {
+            result.put("exists", false);
+            return result;
+        }
+
+        result.put("exists", true);
+        result.put("processInstanceId", historicProcessInstance.getId());
+        result.put("ended", historicProcessInstance.getEndTime() != null);
+        result.put("endActivityId", historicProcessInstance.getEndActivityId());
+
+        ProcessInstance activeInstance = runtimeService.createProcessInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .singleResult();
+        result.put("active", activeInstance != null);
+
+        if (activeInstance != null) {
+            result.put("variables", runtimeService.getVariables(processInstanceId));
+        } else {
+            result.put("variables", historyService.createHistoricVariableInstanceQuery()
+                    .processInstanceId(processInstanceId)
+                    .list()
+                    .stream()
+                    .collect(Collectors.toMap(
+                            variable -> variable.getVariableName(),
+                            variable -> variable.getValue(),
+                            (left, right) -> right
+                    )));
+        }
+        return result;
+    }
+
+    private String resolveActivityName(String processInstanceId, String activityId) {
+        if (activityId == null) {
+            return null;
+        }
+        return historyService.createHistoricActivityInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .activityId(activityId)
+                .orderByHistoricActivityInstanceStartTime()
+                .desc()
+                .list()
+                .stream()
+                .map(activity -> activity.getActivityName())
+                .filter(name -> name != null && !name.isEmpty())
+                .findFirst()
+                .orElse(activityId);
+    }
+}
