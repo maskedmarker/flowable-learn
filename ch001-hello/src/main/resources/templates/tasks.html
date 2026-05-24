@@ -50,28 +50,15 @@
             <tbody>
             <tr th:each="task : ${todoTasks}">
                 <td th:text="${task.taskName}"></td>
-                <td class="mono" th:text="${task.processInstanceId}"></td>
+                <td class="mono">
+                    <a th:href="@{/process/{id}(id=${task.processInstanceId})}" th:text="${task.processInstanceId}"></a>
+                </td>
                 <td th:text="${task.days != null ? task.days : '-'}"></td>
                 <td th:text="${task.reason != null ? task.reason : '-'}"></td>
                 <td th:text="${#dates.format(task.createTime, 'yyyy-MM-dd HH:mm')}"></td>
                 <td class="actions">
-                    <form th:if="${task.taskDefinitionKey == 'managerApprovalTask'}"
-                          method="post" th:action="@{/tasks/complete}" class="inline">
-                        <input type="hidden" name="taskId" th:value="${task.taskId}">
-                        <input type="hidden" name="approved" value="true">
-                        <button type="submit" class="btn success">通过</button>
-                    </form>
-                    <form th:if="${task.taskDefinitionKey == 'managerApprovalTask'}"
-                          method="post" th:action="@{/tasks/complete}" class="inline">
-                        <input type="hidden" name="taskId" th:value="${task.taskId}">
-                        <input type="hidden" name="approved" value="false">
-                        <button type="submit" class="btn danger">驳回</button>
-                    </form>
-                    <form th:if="${task.taskDefinitionKey != 'managerApprovalTask'}"
-                          method="post" th:action="@{/tasks/complete}" class="inline">
-                        <input type="hidden" name="taskId" th:value="${task.taskId}">
-                        <button type="submit" class="btn primary">完成</button>
-                    </form>
+                    <div th:replace="fragments/task-actions :: actions(${task.taskId}, ${task.taskDefinitionKey})"></div>
+                    <a class="btn link" th:href="@{/process/{id}(id=${task.processInstanceId})}">进度</a>
                 </td>
             </tr>
             </tbody>
@@ -89,15 +76,21 @@
                 <th>请假天数</th>
                 <th>请假原因</th>
                 <th>完成时间</th>
+                <th>操作</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="task : ${doneTasks}">
                 <td th:text="${task.taskName}"></td>
-                <td class="mono" th:text="${task.processInstanceId}"></td>
+                <td class="mono">
+                    <a th:href="@{/process/{id}(id=${task.processInstanceId})}" th:text="${task.processInstanceId}"></a>
+                </td>
                 <td th:text="${task.days != null ? task.days : '-'}"></td>
                 <td th:text="${task.reason != null ? task.reason : '-'}"></td>
                 <td th:text="${#dates.format(task.endTime, 'yyyy-MM-dd HH:mm')}"></td>
+                <td>
+                    <a class="btn link" th:href="@{/process/{id}(id=${task.processInstanceId})}">进度</a>
+                </td>
             </tr>
             </tbody>
         </table>

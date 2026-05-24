@@ -52,6 +52,20 @@ class LeaveFlowTest {
         assertEquals("审批通过", currentNode.get("endActivityName"));
     }
 
+    @Test
+    void shouldRejectLeaveFlowWhenManagerRejects() {
+        ProcessInstance processInstance = leaveProcessService.startLeaveProcess(
+                "zhangsan", "lisi", "wangwu", 2, "临时有事"
+        );
+
+        completeSingleTask("zhangsan", null);
+        completeSingleTask("lisi", Collections.singletonMap("approved", false));
+
+        Map<String, Object> info = leaveProcessService.getProcessInstanceInfo(processInstance.getId());
+        assertTrue((Boolean) info.get("ended"));
+        assertEquals("rejectedEndEvent", info.get("endActivityId"));
+    }
+
     @SuppressWarnings("unchecked")
     private void assertCurrentActivity(Map<String, Object> currentNode,
                                        String activityId,

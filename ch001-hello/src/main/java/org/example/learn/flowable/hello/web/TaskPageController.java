@@ -54,8 +54,16 @@ public class TaskPageController {
             variables.put("approved", approved);
         }
         leaveProcessService.completeTask(taskId, variables);
-        redirectAttributes.addFlashAttribute("message", "任务已完成：" + task.getName());
+        String message = buildCompleteMessage(task, approved);
+        redirectAttributes.addFlashAttribute("message", message);
         return "redirect:/tasks";
+    }
+
+    private String buildCompleteMessage(Task task, Boolean approved) {
+        if (LeaveProcessService.MANAGER_APPROVAL_TASK.equals(task.getTaskDefinitionKey()) && approved != null) {
+            return approved ? "经理审批：已通过" : "经理审批：已驳回";
+        }
+        return "任务已完成：" + task.getName();
     }
 
     @PostMapping("/tasks/start-leave")

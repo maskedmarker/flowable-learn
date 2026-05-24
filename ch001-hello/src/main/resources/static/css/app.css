@@ -225,3 +225,50 @@ input[type="number"] {
     color: var(--muted);
     font-size: 14px;
 }
+
+.meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px 20px;
+    margin-bottom: 16px;
+}
+
+.meta-grid .label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.legend {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 16px;
+}
+
+.diagram-wrap {
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    background: #fafafa;
+}
+
+.diagram-wrap img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+.row-active {
+    background: #eff6ff;
+}
+
+.task-table a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.task-table a:hover {
+    text-decoration: underline;
+}

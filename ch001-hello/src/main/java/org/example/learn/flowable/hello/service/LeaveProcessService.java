@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 public class LeaveProcessService {
 
     public static final String PROCESS_KEY = "leaveApproval";
+    public static final String MANAGER_APPROVAL_TASK = "managerApprovalTask";
 
     private final RuntimeService runtimeService;
     private final TaskService taskService;
@@ -152,21 +153,29 @@ public class LeaveProcessService {
                 .processInstanceId(processInstanceId)
                 .singleResult();
         result.put("active", activeInstance != null);
-
-        if (activeInstance != null) {
-            result.put("variables", runtimeService.getVariables(processInstanceId));
-        } else {
-            result.put("variables", historyService.createHistoricVariableInstanceQuery()
-                    .processInstanceId(processInstanceId)
-                    .list()
-                    .stream()
-                    .collect(Collectors.toMap(
-                            variable -> variable.getVariableName(),
-                            variable -> variable.getValue(),
-                            (left, right) -> right
-                    )));
-        }
+        result.put("variables", loadProcessVariables(processInstanceId));
         return result;
+    }
+
+    public List<Map<String, Object>> getActivityTimeline(String processInstanceId) {
+        return historyService.createHistoricActivityInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .orderByHistoricActivityInstanceStartTime()
+                .asc()
+                .list()
+                .stream()
+                .filter(activity -> !"sequenceFlow".equalsIgnoreCase(activity.getActivityType()))
+                .map(activity -> {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("activityId", activity.getActivityId());
+                    item.put("activityName", activity.getActivityName());
+                    item.put("activityType", activity.getActivityType());
+                    item.put("startTime", activity.getStartTime());
+                    item.put("endTime", activity.getEndTime());
+                    item.put("finished", activity.getEndTime() != null);
+                    return item;
+                })
+                .collect(Collectors.toList());
     }
 
     private String resolveActivityName(String processInstanceId, String activityId) {

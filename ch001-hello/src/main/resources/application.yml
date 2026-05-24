@@ -9,6 +9,9 @@ flowable:
   database-schema-update: true
   check-process-definitions: true
   async-executor-activate: false
+  activity-font-name: Microsoft YaHei
+  label-font-name: Microsoft YaHei
+  annotation-font-name: Microsoft YaHei
 
 server:
   port: 8080

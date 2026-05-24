@@ -22,7 +22,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(loginInterceptor)
-                .addPathPatterns("/tasks", "/tasks/**")
+                .addPathPatterns("/tasks", "/tasks/**", "/process", "/process/**")
                 .excludePathPatterns("/login", "/logout");
     }
 }
