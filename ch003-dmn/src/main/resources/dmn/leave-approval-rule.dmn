@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/DMN/20180521/MODEL/"
+             xmlns:flowable="http://flowable.org/dmn"
+             id="leaveApprovalDefinitions"
+             name="请假审批规则"
+             namespace="http://www.flowable.org/dmn/leave">
+
+    <decision id="leaveApprovalRule" name="请假审批规则">
+        <decisionTable id="leaveApprovalDecisionTable" hitPolicy="FIRST">
+            <input label="请假天数">
+                <inputExpression id="inputDays" typeRef="number">
+                    <text>days</text>
+                </inputExpression>
+            </input>
+            <output id="outputNeedHr" label="需要HR备案" name="needHr" typeRef="boolean"/>
+            <output id="outputApproverLevel" label="审批层级" name="approverLevel" typeRef="string"/>
+            <rule>
+                <inputEntry id="rule1Input"><text><![CDATA[<= 3]]></text></inputEntry>
+                <outputEntry id="rule1NeedHr"><text>false</text></outputEntry>
+                <outputEntry id="rule1Level"><text>"manager"</text></outputEntry>
+            </rule>
+            <rule>
+                <inputEntry id="rule2Input"><text><![CDATA[<= 7]]></text></inputEntry>
+                <outputEntry id="rule2NeedHr"><text>true</text></outputEntry>
+                <outputEntry id="rule2Level"><text>"manager"</text></outputEntry>
+            </rule>
+            <rule>
+                <inputEntry id="rule3Input"><text>-</text></inputEntry>
+                <outputEntry id="rule3NeedHr"><text>true</text></outputEntry>
+                <outputEntry id="rule3Level"><text>"director"</text></outputEntry>
+            </rule>
+        </decisionTable>
+    </decision>
+
+</definitions>

@@ -11,6 +11,7 @@
     <modules>
         <module>ch001-hello</module>
         <module>ch002-behavior</module>
+        <module>ch003-dmn</module>
     </modules>
 
     <properties>
@@ -57,6 +58,16 @@
             <dependency>
                 <groupId>org.flowable</groupId>
                 <artifactId>flowable-bpmn-layout</artifactId>
+                <version>${flowable.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.flowable</groupId>
+                <artifactId>flowable-spring-boot-starter-dmn</artifactId>
+                <version>${flowable.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.flowable</groupId>
+                <artifactId>flowable-dmn-spring-configurator</artifactId>
                 <version>${flowable.version}</version>
             </dependency>
 
