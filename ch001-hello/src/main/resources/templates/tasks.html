@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的任务 - Flowable 请假</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">Flowable 请假审批</div>
+    <div class="user-info">
+        <span th:text="${currentUser.displayName} + ' (' + ${currentUser.username} + ')'"></span>
+        <a class="btn link" th:href="@{/logout}">退出</a>
+    </div>
+</header>
+
+<main class="container">
+    <div class="alert success" th:if="${message}" th:text="${message}"></div>
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+
+    <section class="panel" th:if="${currentUser.username == 'zhangsan'}">
+        <h2>发起请假</h2>
+        <form class="inline-form" method="post" th:action="@{/tasks/start-leave}">
+            <label>
+                天数
+                <input type="number" name="days" min="1" max="30" value="3" required>
+            </label>
+            <label class="grow">
+                原因
+                <input type="text" name="reason" placeholder="请输入请假原因" required>
+            </label>
+            <button type="submit" class="btn primary">提交申请</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>待办任务</h2>
+        <table class="task-table" th:if="${!#lists.isEmpty(todoTasks)}">
+            <thead>
+            <tr>
+                <th>任务名称</th>
+                <th>流程实例</th>
+                <th>请假天数</th>
+                <th>请假原因</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="task : ${todoTasks}">
+                <td th:text="${task.taskName}"></td>
+                <td class="mono" th:text="${task.processInstanceId}"></td>
+                <td th:text="${task.days != null ? task.days : '-'}"></td>
+                <td th:text="${task.reason != null ? task.reason : '-'}"></td>
+                <td th:text="${#dates.format(task.createTime, 'yyyy-MM-dd HH:mm')}"></td>
+                <td class="actions">
+                    <form th:if="${task.taskDefinitionKey == 'managerApprovalTask'}"
+                          method="post" th:action="@{/tasks/complete}" class="inline">
+                        <input type="hidden" name="taskId" th:value="${task.taskId}">
+                        <input type="hidden" name="approved" value="true">
+                        <button type="submit" class="btn success">通过</button>
+                    </form>
+                    <form th:if="${task.taskDefinitionKey == 'managerApprovalTask'}"
+                          method="post" th:action="@{/tasks/complete}" class="inline">
+                        <input type="hidden" name="taskId" th:value="${task.taskId}">
+                        <input type="hidden" name="approved" value="false">
+                        <button type="submit" class="btn danger">驳回</button>
+                    </form>
+                    <form th:if="${task.taskDefinitionKey != 'managerApprovalTask'}"
+                          method="post" th:action="@{/tasks/complete}" class="inline">
+                        <input type="hidden" name="taskId" th:value="${task.taskId}">
+                        <button type="submit" class="btn primary">完成</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="empty" th:if="${#lists.isEmpty(todoTasks)}">暂无待办任务</p>
+    </section>
+
+    <section class="panel">
+        <h2>已办任务</h2>
+        <table class="task-table" th:if="${!#lists.isEmpty(doneTasks)}">
+            <thead>
+            <tr>
+                <th>任务名称</th>
+                <th>流程实例</th>
+                <th>请假天数</th>
+                <th>请假原因</th>
+                <th>完成时间</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="task : ${doneTasks}">
+                <td th:text="${task.taskName}"></td>
+                <td class="mono" th:text="${task.processInstanceId}"></td>
+                <td th:text="${task.days != null ? task.days : '-'}"></td>
+                <td th:text="${task.reason != null ? task.reason : '-'}"></td>
+                <td th:text="${#dates.format(task.endTime, 'yyyy-MM-dd HH:mm')}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="empty" th:if="${#lists.isEmpty(doneTasks)}">暂无已办任务</p>
+    </section>
+</main>
+</body>
+</html>

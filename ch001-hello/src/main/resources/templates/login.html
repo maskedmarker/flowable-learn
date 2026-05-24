@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - Flowable 请假</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="login-page">
+<div class="login-card">
+    <h1>Flowable 请假审批</h1>
+    <p class="subtitle">演示登录（密码均为 123456）</p>
+
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+
+    <form method="post" th:action="@{/login}">
+        <label for="username">用户名</label>
+        <input id="username" name="username" type="text" required
+               th:value="${username}" placeholder="zhangsan / lisi / wangwu">
+
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" required placeholder="123456">
+
+        <button type="submit" class="btn primary full">登录</button>
+    </form>
+
+    <div class="demo-users">
+        <p>演示账号</p>
+        <ul>
+            <li>zhangsan — 申请人</li>
+            <li>lisi — 经理审批</li>
+            <li>wangwu — HR 备案</li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

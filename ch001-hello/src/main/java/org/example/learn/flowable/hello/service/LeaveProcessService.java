@@ -6,6 +6,8 @@ import org.flowable.engine.TaskService;
 import org.flowable.engine.history.HistoricProcessInstance;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.task.api.Task;
+import org.flowable.task.api.history.HistoricTaskInstance;
+import org.example.learn.flowable.hello.model.TaskItemView;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -47,6 +49,24 @@ public class LeaveProcessService {
                 .orderByTaskCreateTime()
                 .asc()
                 .list();
+    }
+
+    public List<TaskItemView> listTodoTaskViews(String assignee) {
+        return listTasks(assignee).stream()
+                .map(this::toTodoTaskView)
+                .collect(Collectors.toList());
+    }
+
+    public List<TaskItemView> listDoneTaskViews(String assignee) {
+        return historyService.createHistoricTaskInstanceQuery()
+                .taskAssignee(assignee)
+                .finished()
+                .orderByHistoricTaskInstanceEndTime()
+                .desc()
+                .list()
+                .stream()
+                .map(this::toDoneTaskView)
+                .collect(Collectors.toList());
     }
 
     public void completeTask(String taskId, Map<String, Object> variables) {
@@ -164,5 +184,58 @@ public class LeaveProcessService {
                 .filter(name -> name != null && !name.isEmpty())
                 .findFirst()
                 .orElse(activityId);
+    }
+
+    private TaskItemView toTodoTaskView(Task task) {
+        TaskItemView view = new TaskItemView();
+        view.setTaskId(task.getId());
+        view.setTaskName(task.getName());
+        view.setTaskDefinitionKey(task.getTaskDefinitionKey());
+        view.setProcessInstanceId(task.getProcessInstanceId());
+        view.setCreateTime(task.getCreateTime());
+        fillLeaveVariables(view, task.getProcessInstanceId());
+        return view;
+    }
+
+    private TaskItemView toDoneTaskView(HistoricTaskInstance task) {
+        TaskItemView view = new TaskItemView();
+        view.setTaskId(task.getId());
+        view.setTaskName(task.getName());
+        view.setTaskDefinitionKey(task.getTaskDefinitionKey());
+        view.setProcessInstanceId(task.getProcessInstanceId());
+        view.setCreateTime(task.getCreateTime());
+        view.setEndTime(task.getEndTime());
+        fillLeaveVariables(view, task.getProcessInstanceId());
+        return view;
+    }
+
+    private void fillLeaveVariables(TaskItemView view, String processInstanceId) {
+        Map<String, Object> variables = loadProcessVariables(processInstanceId);
+        Object days = variables.get("days");
+        if (days instanceof Number) {
+            view.setDays(((Number) days).intValue());
+        }
+        Object reason = variables.get("reason");
+        if (reason != null) {
+            view.setReason(String.valueOf(reason));
+        }
+    }
+
+    private Map<String, Object> loadProcessVariables(String processInstanceId) {
+        ProcessInstance activeInstance = runtimeService.createProcessInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .singleResult();
+        if (activeInstance != null) {
+            return runtimeService.getVariables(processInstanceId);
+        }
+        return historyService.createHistoricVariableInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .list()
+                .stream()
+                .collect(Collectors.toMap(
+                        variable -> variable.getVariableName(),
+                        variable -> variable.getValue(),
+                        (left, right) -> right
+                ));
     }
 }
