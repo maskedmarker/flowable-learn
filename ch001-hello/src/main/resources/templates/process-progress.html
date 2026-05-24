@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流程进度 - Flowable 请假</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">Flowable 请假审批</div>
+    <div class="user-info">
+        <a class="btn link" th:href="@{/tasks}">返回任务列表</a>
+        <span th:text="${currentUser.displayName}"></span>
+    </div>
+</header>
+
+<main class="container">
+    <section class="panel">
+        <h2>流程进度</h2>
+        <div class="meta-grid">
+            <div>
+                <span class="label">流程实例</span>
+                <span class="mono" th:text="${processInstanceId}"></span>
+            </div>
+            <div>
+                <span class="label">状态</span>
+                <span th:text="${processInfo['ended']} ? '已结束' : '进行中'"></span>
+            </div>
+            <div th:if="${processInfo['ended']}">
+                <span class="label">结束节点</span>
+                <span th:text="${currentNodeInfo['endActivityName']}"></span>
+            </div>
+            <div th:if="${!processInfo['ended'] and !#lists.isEmpty(currentNodeInfo['currentNodes'])}">
+                <span class="label">当前节点</span>
+                <span th:text="${currentNodeInfo['currentNodes'][0]['activityName']}"></span>
+            </div>
+        </div>
+        <p class="legend">红色边框节点：运行中为当前节点；已结束流程为已走过的节点</p>
+        <div class="diagram-wrap">
+            <img th:src="@{/process/{id}/diagram(id=${processInstanceId})}" alt="流程进度图">
+        </div>
+    </section>
+
+    <section class="panel" th:if="${pendingTask != null}">
+        <h2>办理当前任务</h2>
+        <p>
+            <span class="label">任务</span>
+            <span th:text="${pendingTask.name}"></span>
+        </p>
+        <div class="actions">
+            <div th:replace="fragments/task-actions :: actions(${pendingTask.id}, ${pendingTask.taskDefinitionKey})"></div>
+            <p class="legend" th:if="${pendingTask.taskDefinitionKey == 'managerApprovalTask'}">经理审批：请选择通过或驳回</p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>流转轨迹</h2>
+        <table class="task-table" th:if="${!#lists.isEmpty(activityTimeline)}">
+            <thead>
+            <tr>
+                <th>节点</th>
+                <th>类型</th>
+                <th>开始时间</th>
+                <th>结束时间</th>
+                <th>状态</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${activityTimeline}"
+                th:classappend="${!item['finished']} ? 'row-active' : ''">
+                <td th:text="${item['activityName'] != null ? item['activityName'] : item['activityId']}"></td>
+                <td th:text="${item['activityType']}"></td>
+                <td th:text="${#dates.format(item['startTime'], 'yyyy-MM-dd HH:mm:ss')}"></td>
+                <td th:text="${item['endTime'] != null ? #dates.format(item['endTime'], 'yyyy-MM-dd HH:mm:ss') : '-'}"></td>
+                <td th:text="${item['finished']} ? '已完成' : '进行中'"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

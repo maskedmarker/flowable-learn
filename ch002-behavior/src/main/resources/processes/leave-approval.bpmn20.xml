@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://www.flowable.org/processdef">
+
+    <process id="leaveApproval" name="请假审批(候选人)" isExecutable="true">
+
+        <startEvent id="startEvent" name="开始"/>
+
+        <userTask id="submitLeaveTask" name="提交请假申请" flowable:assignee="${applicant}"/>
+
+        <!-- 经理审批：不写 assignee / candidate，由 CustomActivityBehaviorFactory 动态分配候选人 -->
+        <userTask id="managerApprovalTask" name="经理审批"/>
+
+        <exclusiveGateway id="approvalGateway" name="是否通过"/>
+
+        <userTask id="hrRecordTask" name="HR备案" flowable:assignee="${hr}"/>
+
+        <endEvent id="approvedEndEvent" name="审批通过"/>
+
+        <endEvent id="rejectedEndEvent" name="审批驳回"/>
+
+        <sequenceFlow id="flowStartToSubmit" sourceRef="startEvent" targetRef="submitLeaveTask"/>
+        <sequenceFlow id="flowSubmitToManager" sourceRef="submitLeaveTask" targetRef="managerApprovalTask"/>
+        <sequenceFlow id="flowManagerToGateway" sourceRef="managerApprovalTask" targetRef="approvalGateway"/>
+        <sequenceFlow id="flowGatewayToHr" sourceRef="approvalGateway" targetRef="hrRecordTask">
+            <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approved == true}]]></conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="flowGatewayToReject" sourceRef="approvalGateway" targetRef="rejectedEndEvent">
+            <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approved == false}]]></conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="flowHrToApprovedEnd" sourceRef="hrRecordTask" targetRef="approvedEndEvent"/>
+
+    </process>
+
+</definitions>

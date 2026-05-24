@@ -10,6 +10,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>ch001-hello</module>
+        <module>ch002-behavior</module>
     </modules>
 
     <properties>
@@ -51,6 +52,11 @@
             <dependency>
                 <groupId>org.flowable</groupId>
                 <artifactId>flowable-spring-boot-starter-process</artifactId>
+                <version>${flowable.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.flowable</groupId>
+                <artifactId>flowable-bpmn-layout</artifactId>
                 <version>${flowable.version}</version>
             </dependency>
 
